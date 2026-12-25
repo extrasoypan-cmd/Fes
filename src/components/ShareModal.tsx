@@ -105,7 +105,7 @@ export function ShareModal({ isOpen, onClose }: ShareModalProps) {
         <div className="mt-5 overflow-hidden rounded-xl border border-[#f5c056]/35 bg-[#070f20] text-center">
           <div className="relative h-36 w-full overflow-hidden bg-[#060c18]">
             <img
-              src="/assets/aistudio/file_000000005eb891f5bbf826260bed0ab7_4ba5157b.png"
+              src={`${import.meta.env.BASE_URL}assets/aistudio/file_000000005eb891f5bbf826260bed0ab7_4ba5157b.png`}
               alt="F.E.S Navidad — personaje oficial con gorro de Santa Claus, bufanda roja y verde, chaleco negro F.E.S, autos decorados, árbol y muñeco de nieve"
               className="h-full w-full object-cover object-top"
             />

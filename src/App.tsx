@@ -124,7 +124,7 @@ export default function App() {
       {webglFailed && (
         <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#070d1c] p-6 text-center">
           <img
-            src="/assets/aistudio/file_000000005eb891f5bbf826260bed0ab7_4ba5157b.png"
+            src={`${import.meta.env.BASE_URL}assets/aistudio/file_000000005eb891f5bbf826260bed0ab7_4ba5157b.png`}
             alt="F.E.S Navidad"
             className="absolute inset-0 h-full w-full object-cover opacity-55"
           />

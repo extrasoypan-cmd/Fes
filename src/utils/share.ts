@@ -16,7 +16,7 @@ export function buildSharePayload(currentUrl?: string): SharePayload {
   const safeUrl =
     currentUrl && currentUrl.trim().length > 0
       ? currentUrl.trim()
-      : 'https://fes-navidad.example';
+      : 'https://extrasoypan-cmd.github.io/Fes/';
 
   return {
     title: 'F.E.S — Navidad',
