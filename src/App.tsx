@@ -2,16 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChristmasAudioEngine } from './audio/christmasAudio';
 import { FesSceneEngine, type EngineSnapshot } from './scene/FesSceneEngine';
 import type { SnowIntensity } from './scene/timeline';
+import { FestiveFallback } from './components/FestiveFallback';
 import { IntroOverlay } from './components/IntroOverlay';
 import { MainOverlay } from './components/MainOverlay';
 import { ShareModal } from './components/ShareModal';
-import {
-  COMMUNITY_LINE,
-  CREATOR_BADGE,
-  CREATOR_CREDIT,
-  MAIN_SUBTITLE,
-  MAIN_TITLE,
-} from './utils/share';
 
 const INITIAL_SNAPSHOT: EngineSnapshot = {
   elapsed: 0,
@@ -69,6 +63,7 @@ export default function App() {
         onSnapshot: (next) => setSnapshot(next),
         onContextLost: () => setWebglFailed(true),
         onContextRestored: () => setWebglFailed(false),
+        onFatalError: () => setWebglFailed(true),
       });
       engineRef.current = engine;
     } catch {
@@ -120,29 +115,15 @@ export default function App() {
         aria-label="Escena 3D navideña interactiva de F.E.S"
       />
 
-      {/* Graceful fallback if WebGL is unavailable */}
+      {/* Graceful fallback if WebGL or Three.js fails */}
       {webglFailed && (
-        <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#070d1c] p-6 text-center">
-          <img
-            src={`${import.meta.env.BASE_URL}assets/aistudio/file_000000005eb891f5bbf826260bed0ab7_4ba5157b.png`}
-            alt="F.E.S Navidad"
-            className="absolute inset-0 h-full w-full object-cover opacity-55"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#040812]/92 via-[#040812]/55 to-[#040812]/80" />
-          <div className="relative z-10">
-            <p className="font-display text-sm tracking-[0.22em] text-[#f5c056]">F.E.S</p>
-            <h1 className="mt-2 font-display text-4xl font-bold tracking-[0.12em] text-[#fdf8ec] festive-title-glow">
-              {MAIN_TITLE}
-            </h1>
-            <p className="mt-2 font-display text-base tracking-[0.18em] text-[#f5c056]">
-              {MAIN_SUBTITLE}
-            </p>
-            <p className="mt-6 max-w-md text-sm text-[#e4ecf8]">{COMMUNITY_LINE}</p>
-            <p className="mt-2 text-xs font-semibold tracking-[0.18em] text-[#f5c056]">
-              {CREATOR_BADGE} · {CREATOR_CREDIT}
-            </p>
-          </div>
-        </div>
+        <FestiveFallback
+          reason="webgl"
+          isMuted={isMuted}
+          onToggleAudio={handleToggleAudio}
+          onOpenShare={() => setShareOpen(true)}
+          onRetry={() => window.location.reload()}
+        />
       )}
 
       {/* Semantic UI Overlays */}

@@ -11,6 +11,31 @@ function makeCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRe
   return [canvas, ctx];
 }
 
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(x, y, w, h, r);
+    return;
+  }
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+}
+
 function configureColorTexture(
   canvas: HTMLCanvasElement,
   maxAnisotropy: number,
@@ -104,7 +129,7 @@ export function createFesVestTexture(maxAnisotropy: number): {
   ctx.lineWidth = 6;
   ctx.setLineDash([16, 10]);
   ctx.beginPath();
-  ctx.roundRect(42, 34, 940, 444, 40);
+  drawRoundedRect(ctx, 42, 34, 940, 444, 40);
   ctx.stroke();
   ctx.setLineDash([]);
 
@@ -112,7 +137,7 @@ export function createFesVestTexture(maxAnisotropy: number): {
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
   ctx.lineWidth = 10;
   ctx.beginPath();
-  ctx.roundRect(24, 18, 976, 476, 46);
+  drawRoundedRect(ctx, 24, 18, 976, 476, 46);
   ctx.stroke();
 
   // Bold athletic block/slab white "F.E.S" lettering matching the official reference patch

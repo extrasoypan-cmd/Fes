@@ -41,6 +41,7 @@ export interface EngineOptions {
   onSnapshot: (snapshot: EngineSnapshot) => void;
   onContextLost?: () => void;
   onContextRestored?: () => void;
+  onFatalError?: (error: unknown) => void;
 }
 
 interface BurstParticle {
@@ -111,8 +112,12 @@ export class FesSceneEngine {
   private totalTime = 0;
   private lastTickMs = 0;
   private lastEmitMs = 0;
+  private readonly onContextLost?: () => void;
+  private readonly onContextRestored?: () => void;
+  private readonly onFatalError?: (error: unknown) => void;
   private frameId = 0;
   private disposed = false;
+  private contextLost = false;
 
   private snowIntensity: SnowIntensity = 'media';
   private pointerTargetX = 0;
@@ -131,6 +136,9 @@ export class FesSceneEngine {
   constructor(options: EngineOptions) {
     this.container = options.container;
     this.onSnapshot = options.onSnapshot;
+    this.onContextLost = options.onContextLost;
+    this.onContextRestored = options.onContextRestored;
+    this.onFatalError = options.onFatalError;
     this.snowIntensity = options.initialSnowIntensity ?? 'media';
     this.elapsed = options.startComplete ? INTRO_DURATION : 0;
 
@@ -383,13 +391,8 @@ export class FesSceneEngine {
     this.renderer.domElement.addEventListener('pointerdown', this.handlePointerDown);
     window.addEventListener('pointermove', this.handlePointerMove);
     window.addEventListener('pointerup', this.handlePointerUp);
-    this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault();
-      options.onContextLost?.();
-    });
-    this.renderer.domElement.addEventListener('webglcontextrestored', () => {
-      options.onContextRestored?.();
-    });
+    this.renderer.domElement.addEventListener('webglcontextlost', this.handleContextLost);
+    this.renderer.domElement.addEventListener('webglcontextrestored', this.handleContextRestored);
 
     // Apply initial timeline frame immediately, snapping camera on frame 0 so ?autostart=1 frames cleanly
     const initialSample = evaluateTimeline(this.elapsed);
@@ -477,6 +480,22 @@ export class FesSceneEngine {
     this.renderer.setPixelRatio(
       this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2),
     );
+  };
+
+  private handleContextLost = (e: Event): void => {
+    e.preventDefault();
+    this.contextLost = true;
+    cancelAnimationFrame(this.frameId);
+    window.clearTimeout(this.frameId);
+    this.onContextLost?.();
+  };
+
+  private handleContextRestored = (): void => {
+    if (this.disposed) return;
+    this.contextLost = false;
+    this.lastTickMs = performance.now();
+    this.onContextRestored?.();
+    this.tick();
   };
 
   private handlePointerDown = (e: PointerEvent): void => {
@@ -739,25 +758,32 @@ export class FesSceneEngine {
   }
 
   private tick = (): void => {
-    if (this.disposed) return;
+    if (this.disposed || this.contextLost) return;
 
-    const now = performance.now();
-    const dt = Math.min(0.1, Math.max(0.001, (now - this.lastTickMs) / 1000));
-    this.lastTickMs = now;
-    this.totalTime += dt;
+    try {
+      const now = performance.now();
+      const dt = Math.min(0.1, Math.max(0.001, (now - this.lastTickMs) / 1000));
+      this.lastTickMs = now;
+      this.totalTime += dt;
 
-    if (this.elapsed < INTRO_DURATION) {
-      this.elapsed = Math.min(INTRO_DURATION, this.elapsed + dt);
-    }
+      if (this.elapsed < INTRO_DURATION) {
+        this.elapsed = Math.min(INTRO_DURATION, this.elapsed + dt);
+      }
 
-    this.applySceneFrame(dt);
-    this.emitSnapshot(false);
-    this.renderer.render(this.scene, this.camera);
+      this.applySceneFrame(dt);
+      this.emitSnapshot(false);
+      this.renderer.render(this.scene, this.camera);
 
-    if (this.isSoftwareGl) {
-      this.afterDraw(this.tick);
-    } else {
-      this.frameId = requestAnimationFrame(this.tick);
+      if (this.isSoftwareGl) {
+        this.afterDraw(this.tick);
+      } else {
+        this.frameId = requestAnimationFrame(this.tick);
+      }
+    } catch (error) {
+      this.disposed = true;
+      cancelAnimationFrame(this.frameId);
+      window.clearTimeout(this.frameId);
+      this.onFatalError?.(error);
     }
   };
 
@@ -770,6 +796,8 @@ export class FesSceneEngine {
     this.renderer.domElement.removeEventListener('pointerdown', this.handlePointerDown);
     window.removeEventListener('pointermove', this.handlePointerMove);
     window.removeEventListener('pointerup', this.handlePointerUp);
+    this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
+    this.renderer.domElement.removeEventListener('webglcontextrestored', this.handleContextRestored);
 
     this.characterRig.dispose();
     this.courtyard.dispose();

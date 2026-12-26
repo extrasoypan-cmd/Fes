@@ -40,6 +40,9 @@ jobs:
       - name: Build
         run: bun run build
 
+      - name: Verify static dist bundle
+        run: bun scripts/verify-dist.mjs
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
